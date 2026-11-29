@@ -1,5 +1,6 @@
 package com.example.keysightworkinghours.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,9 +55,11 @@ import kotlin.math.abs
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkDayScreen(
-    viewModel: WorkDayViewModel
+    viewModel: WorkDayViewModel,
+    onExportBackup: () -> String?
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
 
     var editingWorkDay by remember { mutableStateOf<WorkDay?>(null) }
     var deletingWorkDay by remember { mutableStateOf<WorkDay?>(null) }
@@ -69,6 +72,24 @@ fun WorkDayScreen(
                         text = "Keysight Working Hours",
                         fontWeight = FontWeight.Bold
                     )
+                },
+                actions = {
+                    TextButton(
+                        onClick = {
+                            val path = onExportBackup()
+                            if (path != null) {
+                                Toast.makeText(context, "Backup saved to: $path", Toast.LENGTH_LONG).show()
+                            } else {
+                                Toast.makeText(context, "Failed to export backup", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    ) {
+                        Text(
+                            text = "Backup DB",
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -84,7 +105,6 @@ fun WorkDayScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Section 1: Today's Status & Action Button
             item {
                 TodayStatusCard(
                     uiState = uiState,
@@ -94,12 +114,10 @@ fun WorkDayScreen(
                 )
             }
 
-            // Section 2: Cumulative Overtime / Deficit Card
             item {
                 TotalSummaryCard(totalDifference = uiState.totalDifference)
             }
 
-            // Section 3: History Header
             item {
                 Text(
                     text = "Work Days History",
@@ -109,7 +127,6 @@ fun WorkDayScreen(
                 )
             }
 
-            // Section 4: List of Recorded Days
             if (uiState.allWorkDays.isEmpty()) {
                 item {
                     Text(
@@ -130,7 +147,6 @@ fun WorkDayScreen(
         }
     }
 
-    // Edit Dialog
     editingWorkDay?.let { dayToEdit ->
         EditWorkDayDialog(
             workDay = dayToEdit,
@@ -142,7 +158,6 @@ fun WorkDayScreen(
         )
     }
 
-    // Delete Confirmation Dialog
     deletingWorkDay?.let { dayToDelete ->
         DeleteConfirmDialog(
             workDay = dayToDelete,
@@ -181,7 +196,6 @@ fun TodayStatusCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Status Badge
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = if (uiState.isRunning) Color(0xFF2E7D32) else Color(0xFF757575)
@@ -197,7 +211,6 @@ fun TodayStatusCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Timer Display (HH:mm:ss)
             val totalSecs = abs(uiState.workedDuration.seconds)
             val hours = totalSecs / 3600
             val minutes = (totalSecs % 3600) / 60
@@ -213,7 +226,6 @@ fun TodayStatusCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Daily Difference to 8h
             val diffFormatted = TimeCalculator.formatDuration(uiState.dayDifference, includeSign = true)
             val diffColor = when {
                 uiState.dayDifference.isNegative -> Color(0xFFC62828)
@@ -230,7 +242,6 @@ fun TodayStatusCard(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Big Start/Stop Action Button
             if (uiState.isRunning) {
                 Button(
                     onClick = onStopClick,
@@ -254,7 +265,6 @@ fun TodayStatusCard(
                 }
             }
 
-            // Break minutes quick adjustment selector
             if (uiState.todayWorkDay != null) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
@@ -536,7 +546,7 @@ private fun parseTimeToInstant(date: LocalDate, timeStr: String): Instant? {
         val time = LocalTime.parse(timeStr.trim())
         val localDateTime = date.atTime(time)
         localDateTime.atZone(ZoneId.systemDefault()).toInstant()
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         null
     }
 }

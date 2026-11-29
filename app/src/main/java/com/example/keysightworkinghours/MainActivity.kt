@@ -12,9 +12,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.core.content.ContextCompat
 import androidx.room.Room
 import com.example.keysightworkinghours.data.local.AppDatabase
+import com.example.keysightworkinghours.data.local.DatabaseBackupHelper
 import com.example.keysightworkinghours.data.repository.WorkDayRepositoryImpl
 import com.example.keysightworkinghours.notification.ReminderScheduler
 import com.example.keysightworkinghours.notification.StopReminderScheduler
+import com.example.keysightworkinghours.notification.SundayBackupScheduler
 import com.example.keysightworkinghours.ui.WorkDayScreen
 import com.example.keysightworkinghours.ui.WorkDayViewModel
 
@@ -39,11 +41,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Schedule the 9 AM (Start) and 6 PM (Stop) weekday reminder workers
+        // Schedule 9 AM (Start), 6 PM (Stop), and Sunday Automated Database Backup
         ReminderScheduler.scheduleNextReminder(applicationContext)
         StopReminderScheduler.scheduleNextReminder(applicationContext)
+        SundayBackupScheduler.scheduleNextSundayBackup(applicationContext)
 
-        // Request POST_NOTIFICATIONS permission on Android 13+ (API 33+)
+        // Request POST_NOTIFICATIONS permission on Android 13+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(
                     this,
@@ -56,7 +59,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MaterialTheme {
-                WorkDayScreen(viewModel = viewModel)
+                WorkDayScreen(
+                    viewModel = viewModel,
+                    onExportBackup = { DatabaseBackupHelper.backupToKeysightFolder(applicationContext, db) }
+                )
             }
         }
     }
