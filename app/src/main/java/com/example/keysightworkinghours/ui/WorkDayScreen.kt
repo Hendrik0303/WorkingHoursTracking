@@ -1,6 +1,7 @@
 package com.example.keysightworkinghours.ui
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,17 +54,39 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WorkDayScreen(
+fun AppNavigation(
     viewModel: WorkDayViewModel,
     onExportBackup: () -> String?
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
+    var currentScreen by rememberSaveable { mutableStateOf(Screen.HOME) }
 
-    var editingWorkDay by remember { mutableStateOf<WorkDay?>(null) }
-    var deletingWorkDay by remember { mutableStateOf<WorkDay?>(null) }
+    BackHandler(enabled = currentScreen == Screen.HISTORY) {
+        currentScreen = Screen.HOME
+    }
+
+    when (currentScreen) {
+        Screen.HOME -> HomeScreen(
+            viewModel = viewModel,
+            onNavigateToHistory = { currentScreen = Screen.HISTORY },
+            onExportBackup = onExportBackup
+        )
+        Screen.HISTORY -> HistoryScreen(
+            viewModel = viewModel,
+            onNavigateBack = { currentScreen = Screen.HOME }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    viewModel: WorkDayViewModel,
+    onNavigateToHistory: () -> Unit,
+    onExportBackup: () -> String?
+) {
+    val homeUiState by viewModel.homeUiState.collectAsState()
+    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -98,45 +122,92 @@ fun WorkDayScreen(
             )
         }
     ) { innerPadding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
-                TodayStatusCard(
-                    uiState = uiState,
-                    onStartClick = { viewModel.startWork() },
-                    onStopClick = { viewModel.stopWork() },
-                    onBreakSelected = { viewModel.updateBreakMinutes(it) }
-                )
-            }
+            // Card 1: Today's Start/Stop Action & Live Timer
+            TodayStatusCard(
+                homeUiState = homeUiState,
+                onStartClick = { viewModel.startWork() },
+                onStopClick = { viewModel.stopWork() },
+                onBreakSelected = { viewModel.updateBreakMinutes(it) }
+            )
 
-            item {
-                TotalSummaryCard(totalDifference = uiState.totalDifference)
-            }
+            // Card 2: Cumulative Overtime / Deficit Balance
+            TotalSummaryCard(totalDifference = homeUiState.totalDifference)
 
-            item {
+            Spacer(modifier = Modifier.weight(1f))
+
+            // Card 3: Button to Open History & Edit Screen
+            Button(
+                onClick = onNavigateToHistory,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+            ) {
                 Text(
-                    text = "Work Days History",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 8.dp)
+                    text = "View History & Edit Days →",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
+        }
+    }
+}
 
-            if (uiState.allWorkDays.isEmpty()) {
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HistoryScreen(
+    viewModel: WorkDayViewModel,
+    onNavigateBack: () -> Unit
+) {
+    val historyList by viewModel.historyUiState.collectAsState()
+
+    var editingWorkDay by remember { mutableStateOf<WorkDay?>(null) }
+    var deletingWorkDay by remember { mutableStateOf<WorkDay?>(null) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "Work Days History",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                navigationIcon = {
+                    TextButton(onClick = onNavigateBack) {
+                        Text("← Back", fontWeight = FontWeight.Bold)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            )
+        }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (historyList.isEmpty()) {
                 item {
                     Text(
                         text = "No work days recorded yet.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             } else {
-                items(uiState.allWorkDays, key = { it.date.toString() }) { day ->
+                items(historyList, key = { it.date.toString() }) { day ->
                     WorkDayHistoryItem(
                         workDay = day,
                         onEditClick = { editingWorkDay = day },
@@ -172,7 +243,7 @@ fun WorkDayScreen(
 
 @Composable
 fun TodayStatusCard(
-    uiState: WorkDayUiState,
+    homeUiState: HomeUiState,
     onStartClick: () -> Unit,
     onStopClick: () -> Unit,
     onBreakSelected: (Int) -> Unit
@@ -198,10 +269,10 @@ fun TodayStatusCard(
 
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = if (uiState.isRunning) Color(0xFF2E7D32) else Color(0xFF757575)
+                color = if (homeUiState.isRunning) Color(0xFF2E7D32) else Color(0xFF757575)
             ) {
                 Text(
-                    text = if (uiState.isRunning) "● RUNNING" else "STOPPED",
+                    text = if (homeUiState.isRunning) "● RUNNING" else "STOPPED",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
@@ -211,7 +282,7 @@ fun TodayStatusCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            val totalSecs = abs(uiState.workedDuration.seconds)
+            val totalSecs = abs(homeUiState.workedDuration.seconds)
             val hours = totalSecs / 3600
             val minutes = (totalSecs % 3600) / 60
             val seconds = totalSecs % 60
@@ -226,10 +297,10 @@ fun TodayStatusCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            val diffFormatted = TimeCalculator.formatDuration(uiState.dayDifference, includeSign = true)
+            val diffFormatted = TimeCalculator.formatDuration(homeUiState.dayDifference, includeSign = true)
             val diffColor = when {
-                uiState.dayDifference.isNegative -> Color(0xFFC62828)
-                !uiState.dayDifference.isZero -> Color(0xFF2E7D32)
+                homeUiState.dayDifference.isNegative -> Color(0xFFC62828)
+                !homeUiState.dayDifference.isZero -> Color(0xFF2E7D32)
                 else -> MaterialTheme.colorScheme.onSurfaceVariant
             }
 
@@ -242,7 +313,7 @@ fun TodayStatusCard(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            if (uiState.isRunning) {
+            if (homeUiState.isRunning) {
                 Button(
                     onClick = onStopClick,
                     modifier = Modifier
@@ -260,12 +331,12 @@ fun TodayStatusCard(
                         .height(56.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
                 ) {
-                    val label = if (uiState.todayWorkDay != null && uiState.todayWorkDay.endTime != null) "RESUME WORK" else "START WORK"
+                    val label = if (homeUiState.todayWorkDay != null && homeUiState.todayWorkDay.endTime != null) "RESUME WORK" else "START WORK"
                     Text(label, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
-            if (uiState.todayWorkDay != null) {
+            if (homeUiState.todayWorkDay != null) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = "Break Time (Minutes):",
@@ -277,7 +348,7 @@ fun TodayStatusCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(0, 15, 30, 45, 60).forEach { mins ->
-                        val isSelected = uiState.todayWorkDay.breakMinutes == mins
+                        val isSelected = homeUiState.todayWorkDay.breakMinutes == mins
                         FilterChip(
                             selected = isSelected,
                             onClick = { onBreakSelected(mins) },

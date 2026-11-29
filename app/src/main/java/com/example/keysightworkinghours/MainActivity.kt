@@ -17,7 +17,7 @@ import com.example.keysightworkinghours.data.repository.WorkDayRepositoryImpl
 import com.example.keysightworkinghours.notification.ReminderScheduler
 import com.example.keysightworkinghours.notification.StopReminderScheduler
 import com.example.keysightworkinghours.notification.SundayBackupScheduler
-import com.example.keysightworkinghours.ui.WorkDayScreen
+import com.example.keysightworkinghours.ui.AppNavigation
 import com.example.keysightworkinghours.ui.WorkDayViewModel
 
 class MainActivity : ComponentActivity() {
@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MaterialTheme {
-                WorkDayScreen(
+                AppNavigation(
                     viewModel = viewModel,
                     onExportBackup = { DatabaseBackupHelper.backupToKeysightFolder(applicationContext, db) }
                 )

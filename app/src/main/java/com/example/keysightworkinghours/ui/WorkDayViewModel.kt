@@ -27,7 +27,8 @@ class WorkDayViewModel(
         }
     }
 
-    val uiState: StateFlow<WorkDayUiState> = combine(
+    // Dashboard State (Updated every second for timer without re-rendering history list)
+    val homeUiState: StateFlow<HomeUiState> = combine(
         repository.getAllWorkDaysFlow(),
         tickerFlow
     ) { allDays, now ->
@@ -49,19 +50,26 @@ class WorkDayViewModel(
 
         val totalDifference = TimeCalculator.calculateTotalDifference(allDays, now)
 
-        WorkDayUiState(
+        HomeUiState(
             todayWorkDay = todayWorkDay,
             isRunning = isRunning,
             workedDuration = workedDuration,
             dayDifference = dayDifference,
-            totalDifference = totalDifference,
-            allWorkDays = allDays
+            totalDifference = totalDifference
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = WorkDayUiState()
+        initialValue = HomeUiState()
     )
+
+    // History List State (Only updates when DB rows change, independent of 1-sec timer ticks)
+    val historyUiState: StateFlow<List<WorkDay>> = repository.getAllWorkDaysFlow()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
     fun startWork() {
         viewModelScope.launch {
