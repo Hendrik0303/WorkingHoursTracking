@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.room.Room
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.keysightworkinghours.MainActivity
@@ -25,26 +24,17 @@ class StopReminderWorker(
         val today = LocalDate.now()
         val dayOfWeek = today.dayOfWeek
 
-        // Only process on Monday to Friday
         if (dayOfWeek != DayOfWeek.SATURDAY && dayOfWeek != DayOfWeek.SUNDAY) {
-            val db = Room.databaseBuilder(
-                applicationContext,
-                AppDatabase::class.java,
-                "working_hours.db"
-            ).build()
-
+            val db = AppDatabase.getInstance(applicationContext)
             val todayWorkDay = db.workDayDao().getWorkDayByDate(today)
-            db.close()
 
             val isRunning = todayWorkDay != null && todayWorkDay.endTime == null
 
-            // If a workday IS running at 6 PM (stop not pressed), send notification
             if (isRunning) {
                 showNotification()
             }
         }
 
-        // Reschedule for next 6 PM check
         StopReminderScheduler.scheduleNextReminder(applicationContext)
 
         return Result.success()

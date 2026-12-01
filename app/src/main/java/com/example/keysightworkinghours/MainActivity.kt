@@ -10,7 +10,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.core.content.ContextCompat
-import androidx.room.Room
 import com.example.keysightworkinghours.data.local.AppDatabase
 import com.example.keysightworkinghours.data.local.DatabaseBackupHelper
 import com.example.keysightworkinghours.data.repository.WorkDayRepositoryImpl
@@ -23,11 +22,7 @@ import com.example.keysightworkinghours.ui.WorkDayViewModel
 class MainActivity : ComponentActivity() {
 
     private val db by lazy {
-        Room.databaseBuilder(
-            applicationContext,
-            AppDatabase::class.java,
-            "working_hours.db"
-        ).build()
+        AppDatabase.getInstance(applicationContext)
     }
 
     private val viewModel: WorkDayViewModel by viewModels {
@@ -41,12 +36,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Schedule 9 AM (Start), 6 PM (Stop), and Sunday Automated Database Backup
         ReminderScheduler.scheduleNextReminder(applicationContext)
         StopReminderScheduler.scheduleNextReminder(applicationContext)
         SundayBackupScheduler.scheduleNextSundayBackup(applicationContext)
 
-        // Request POST_NOTIFICATIONS permission on Android 13+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(
                     this,

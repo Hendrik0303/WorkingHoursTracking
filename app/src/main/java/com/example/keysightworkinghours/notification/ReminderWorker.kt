@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.room.Room
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.keysightworkinghours.MainActivity
@@ -25,26 +24,17 @@ class ReminderWorker(
         val today = LocalDate.now()
         val dayOfWeek = today.dayOfWeek
 
-        // Only process on Monday to Friday
         if (dayOfWeek != DayOfWeek.SATURDAY && dayOfWeek != DayOfWeek.SUNDAY) {
-            val db = Room.databaseBuilder(
-                applicationContext,
-                AppDatabase::class.java,
-                "working_hours.db"
-            ).build()
-
+            val db = AppDatabase.getInstance(applicationContext)
             val todayWorkDay = db.workDayDao().getWorkDayByDate(today)
-            db.close()
 
             val isRunning = todayWorkDay != null && todayWorkDay.endTime == null
 
-            // If no day is running at 9 AM, send the notification
             if (!isRunning) {
                 showNotification()
             }
         }
 
-        // Reschedule for the next 9 AM check
         ReminderScheduler.scheduleNextReminder(applicationContext)
 
         return Result.success()
