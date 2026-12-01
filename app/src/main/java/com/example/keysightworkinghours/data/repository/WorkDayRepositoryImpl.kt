@@ -32,7 +32,8 @@ class WorkDayRepositoryImpl(
             WorkDayEntity(
                 date = date,
                 startTime = now,
-                endTime = null
+                endTime = null,
+                breakMinutes = 30
             )
         } else if (existing.endTime != null) {
             existing.copy(endTime = null)

@@ -7,6 +7,6 @@ data class WorkDay(
     val date: LocalDate,
     val startTime: Instant,
     val endTime: Instant? = null,
-    val breakMinutes: Int = 0,
+    val breakMinutes: Int = 30,
     val targetMinutes: Int = 480
 )
