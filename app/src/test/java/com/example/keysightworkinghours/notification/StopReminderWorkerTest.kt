@@ -10,54 +10,53 @@ import java.time.LocalDate
 
 class StopReminderWorkerTest {
 
-    private fun shouldSendStopNotification(date: LocalDate, todayWorkDay: WorkDay?): Boolean {
+    private fun shouldSendStopNotification(date: LocalDate, unstoppedWorkDays: List<WorkDay>): Boolean {
         val isWeekday = date.dayOfWeek != DayOfWeek.SATURDAY && date.dayOfWeek != DayOfWeek.SUNDAY
         if (!isWeekday) return false
 
-        val isRunning = todayWorkDay != null && todayWorkDay.endTime == null
-        return isRunning
+        return unstoppedWorkDays.isNotEmpty()
     }
 
     @Test
-    fun `stop notification sent on weekday if workday is currently running at 6pm`() {
+    fun `stop notification sent on weekday if today's workday is running at 6pm`() {
         val monday = LocalDate.of(2025, 3, 10) // Monday
         val runningDay = WorkDay(
             date = monday,
             startTime = Instant.now().minusSeconds(3600),
             endTime = null
         )
-        val shouldSend = shouldSendStopNotification(monday, todayWorkDay = runningDay)
+        val shouldSend = shouldSendStopNotification(monday, unstoppedWorkDays = listOf(runningDay))
         assertTrue(shouldSend)
     }
 
     @Test
-    fun `stop notification skipped on weekday if workday already stopped`() {
-        val tuesday = LocalDate.of(2025, 3, 11) // Tuesday
-        val finishedDay = WorkDay(
-            date = tuesday,
-            startTime = Instant.now().minusSeconds(7200),
-            endTime = Instant.now()
+    fun `stop notification sent on weekday if a past workday was left running`() {
+        val monday = LocalDate.of(2025, 3, 10) // Monday
+        val pastRunningDay = WorkDay(
+            date = LocalDate.of(2025, 3, 7), // Friday
+            startTime = Instant.now().minusSeconds(86400),
+            endTime = null
         )
-        val shouldSend = shouldSendStopNotification(tuesday, todayWorkDay = finishedDay)
+        val shouldSend = shouldSendStopNotification(monday, unstoppedWorkDays = listOf(pastRunningDay))
+        assertTrue(shouldSend)
+    }
+
+    @Test
+    fun `stop notification skipped on weekday if no workdays are unstopped`() {
+        val tuesday = LocalDate.of(2025, 3, 11) // Tuesday
+        val shouldSend = shouldSendStopNotification(tuesday, unstoppedWorkDays = emptyList())
         assertFalse(shouldSend)
     }
 
     @Test
-    fun `stop notification skipped on weekday if no workday started at all`() {
-        val wednesday = LocalDate.of(2025, 3, 12) // Wednesday
-        val shouldSend = shouldSendStopNotification(wednesday, todayWorkDay = null)
-        assertFalse(shouldSend)
-    }
-
-    @Test
-    fun `stop notification skipped on weekend even if running`() {
+    fun `stop notification skipped on weekend even if unstopped days exist`() {
         val saturday = LocalDate.of(2025, 3, 15) // Saturday
         val runningDay = WorkDay(
             date = saturday,
             startTime = Instant.now().minusSeconds(3600),
             endTime = null
         )
-        val shouldSend = shouldSendStopNotification(saturday, todayWorkDay = runningDay)
+        val shouldSend = shouldSendStopNotification(saturday, unstoppedWorkDays = listOf(runningDay))
         assertFalse(shouldSend)
     }
 }

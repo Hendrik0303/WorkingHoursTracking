@@ -8,7 +8,9 @@ data class HomeUiState(
     val isRunning: Boolean = false,
     val workedDuration: Duration = Duration.ZERO,
     val dayDifference: Duration = Duration.ZERO,
-    val totalDifference: Duration = Duration.ZERO
+    val totalDifference: Duration = Duration.ZERO,
+    val hasUnstoppedPastDays: Boolean = false,
+    val unstoppedPastDay: WorkDay? = null
 )
 
 enum class Screen {

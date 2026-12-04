@@ -27,7 +27,6 @@ class WorkDayViewModel(
         }
     }
 
-    // Dashboard State (Updated every second for timer without re-rendering history list)
     val homeUiState: StateFlow<HomeUiState> = combine(
         repository.getAllWorkDaysFlow(),
         tickerFlow
@@ -35,6 +34,9 @@ class WorkDayViewModel(
         val todayDate = LocalDate.now()
         val todayWorkDay = allDays.find { it.date == todayDate }
         val isRunning = todayWorkDay != null && todayWorkDay.endTime == null
+
+        val unstoppedPastDay = allDays.find { it.date < todayDate && it.endTime == null }
+        val hasUnstoppedPastDays = unstoppedPastDay != null
 
         val workedDuration = if (todayWorkDay != null) {
             TimeCalculator.calculateWorkedDuration(todayWorkDay, now)
@@ -48,14 +50,20 @@ class WorkDayViewModel(
             java.time.Duration.ZERO
         }
 
-        val totalDifference = TimeCalculator.calculateTotalDifference(allDays, now)
+        val totalDifference = TimeCalculator.calculateTotalDifference(
+            workDays = allDays,
+            now = now,
+            today = todayDate
+        )
 
         HomeUiState(
             todayWorkDay = todayWorkDay,
             isRunning = isRunning,
             workedDuration = workedDuration,
             dayDifference = dayDifference,
-            totalDifference = totalDifference
+            totalDifference = totalDifference,
+            hasUnstoppedPastDays = hasUnstoppedPastDays,
+            unstoppedPastDay = unstoppedPastDay
         )
     }.stateIn(
         scope = viewModelScope,
@@ -63,7 +71,6 @@ class WorkDayViewModel(
         initialValue = HomeUiState()
     )
 
-    // History List State (Only updates when DB rows change, independent of 1-sec timer ticks)
     val historyUiState: StateFlow<List<WorkDay>> = repository.getAllWorkDaysFlow()
         .stateIn(
             scope = viewModelScope,

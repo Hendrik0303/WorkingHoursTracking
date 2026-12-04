@@ -74,7 +74,7 @@ class WorkDayWidgetProvider : AppWidgetProvider() {
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int
         ) {
-            val views = RemoteViews(context.packageName, R.layout.widget_workday_3x1)
+            val views = RemoteViews(context.packageName, R.layout.widget_workday_2x1)
 
             val mainIntent = Intent(context, MainActivity::class.java)
             val mainPendingIntent = PendingIntent.getActivity(
@@ -124,13 +124,13 @@ class WorkDayWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.widget_diff_time, "Diff: $diffText")
                     views.setTextColor(
                         R.id.widget_diff_time,
-                        if (diffText.startsWith("-")) Color.parseColor("#C62828") else Color.parseColor("#2E7D32")
+                        if (diffText.startsWith("-")) Color.parseColor("#E57373") else Color.parseColor("#81C784")
                     )
 
                     if (isRunning) {
-                        views.setTextViewText(R.id.widget_action_button, "STOP WORK")
+                        views.setTextViewText(R.id.widget_action_button, "STOP\nWORK")
                     } else {
-                        views.setTextViewText(R.id.widget_action_button, "START WORK")
+                        views.setTextViewText(R.id.widget_action_button, "START\nWORK")
                     }
 
                     appWidgetManager.updateAppWidget(appWidgetId, views)

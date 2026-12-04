@@ -35,6 +35,9 @@ interface WorkDayDao {
     @Query("SELECT * FROM work_days WHERE date = :date")
     fun getWorkDayByDateFlow(date: LocalDate): Flow<WorkDayEntity?>
 
+    @Query("SELECT * FROM work_days WHERE endTime IS NULL")
+    suspend fun getUnstoppedWorkDays(): List<WorkDayEntity>
+
     @Query("SELECT * FROM work_days ORDER BY date DESC")
     fun getAllWorkDaysFlow(): Flow<List<WorkDayEntity>>
 

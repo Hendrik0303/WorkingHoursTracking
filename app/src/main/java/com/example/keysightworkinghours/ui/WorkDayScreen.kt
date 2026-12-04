@@ -129,6 +129,42 @@ fun HomeScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Unstopped Past Day Alert Banner
+            if (homeUiState.hasUnstoppedPastDays && homeUiState.unstoppedPastDay != null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "⚠️ Vergangenen Tag nicht gestoppt",
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFC62828),
+                                fontSize = 15.sp
+                            )
+                            Text(
+                                text = "${homeUiState.unstoppedPastDay!!.date}: Bitte Endzeit eintragen",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFC62828)
+                            )
+                        }
+                        Button(
+                            onClick = onNavigateToHistory,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828))
+                        ) {
+                            Text("Korrigieren", fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+
             // Card 1: Today's Start/Stop Action & Live Timer
             TodayStatusCard(
                 homeUiState = homeUiState,

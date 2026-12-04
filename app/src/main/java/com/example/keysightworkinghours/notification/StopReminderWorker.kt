@@ -26,11 +26,11 @@ class StopReminderWorker(
 
         if (dayOfWeek != DayOfWeek.SATURDAY && dayOfWeek != DayOfWeek.SUNDAY) {
             val db = AppDatabase.getInstance(applicationContext)
-            val todayWorkDay = db.workDayDao().getWorkDayByDate(today)
+            val unstoppedDays = db.workDayDao().getUnstoppedWorkDays()
 
-            val isRunning = todayWorkDay != null && todayWorkDay.endTime == null
+            val hasUnstoppedDays = unstoppedDays.isNotEmpty()
 
-            if (isRunning) {
+            if (hasUnstoppedDays) {
                 showNotification()
             }
         }
@@ -52,7 +52,7 @@ class StopReminderWorker(
                 "Workday Reminders",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Reminders at 6:00 PM on weekdays if workday is still running"
+                description = "Reminders at 6:00 PM on weekdays if any workday is still unstopped"
             }
             notificationManager.createNotificationChannel(channel)
         }
@@ -70,7 +70,7 @@ class StopReminderWorker(
         val notification = NotificationCompat.Builder(applicationContext, channelId)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("Workday Still Running")
-            .setContentText("You haven't stopped your workday timer yet. Tap to stop tracking.")
+            .setContentText("You have an unstopped workday. Tap to check and stop tracking.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)

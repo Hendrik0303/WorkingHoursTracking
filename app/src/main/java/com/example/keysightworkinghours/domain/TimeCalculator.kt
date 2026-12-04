@@ -3,6 +3,7 @@ package com.example.keysightworkinghours.domain
 import com.example.keysightworkinghours.domain.model.WorkDay
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import kotlin.math.abs
 
 object TimeCalculator {
@@ -34,11 +35,18 @@ object TimeCalculator {
 
     /**
      * Calculates the total overtime/deficit across all provided [WorkDay]s.
+     * Open days prior to [today] are excluded from the cumulative total to prevent infinite runaway time.
      */
-    fun calculateTotalDifference(workDays: List<WorkDay>, now: Instant = Instant.now()): Duration {
-        return workDays.fold(Duration.ZERO) { total, day ->
-            total.plus(calculateDayDifference(day, now))
-        }
+    fun calculateTotalDifference(
+        workDays: List<WorkDay>,
+        now: Instant = Instant.now(),
+        today: LocalDate = LocalDate.now()
+    ): Duration {
+        return workDays
+            .filter { it.endTime != null || it.date == today }
+            .fold(Duration.ZERO) { total, day ->
+                total.plus(calculateDayDifference(day, now))
+            }
     }
 
     /**

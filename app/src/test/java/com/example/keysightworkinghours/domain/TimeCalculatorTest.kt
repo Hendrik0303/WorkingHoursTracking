@@ -113,6 +113,59 @@ class TimeCalculatorTest {
     }
 
     @Test
+    fun `calculateTotalDifference excludes unstopped days from the past`() {
+        val today = LocalDate.of(2025, 3, 12)
+        val now = Instant.parse("2025-03-12T12:00:00Z")
+
+        val pastFinished = WorkDay(
+            date = LocalDate.of(2025, 3, 10),
+            startTime = Instant.parse("2025-03-10T08:00:00Z"),
+            endTime = Instant.parse("2025-03-10T17:00:00Z"),
+            breakMinutes = 0, // +1h overtime
+            targetMinutes = 480
+        )
+
+        val pastUnstopped = WorkDay(
+            date = LocalDate.of(2025, 3, 11),
+            startTime = Instant.parse("2025-03-11T08:00:00Z"),
+            endTime = null, // Left open from yesterday!
+            breakMinutes = 0,
+            targetMinutes = 480
+        )
+
+        val totalDiff = TimeCalculator.calculateTotalDifference(
+            workDays = listOf(pastFinished, pastUnstopped),
+            now = now,
+            today = today
+        )
+
+        // Should exclude pastUnstopped and only count pastFinished (+1h)
+        assertEquals(Duration.ofHours(1), totalDiff)
+    }
+
+    @Test
+    fun `calculateTotalDifference includes today's running day`() {
+        val today = LocalDate.of(2025, 3, 12)
+        val now = Instant.parse("2025-03-12T12:30:00Z") // 4h 30m gross
+
+        val todayRunning = WorkDay(
+            date = today,
+            startTime = Instant.parse("2025-03-12T08:00:00Z"),
+            endTime = null, // Running today
+            breakMinutes = 30, // 4h net worked -> -4h deficit compared to 8h target
+            targetMinutes = 480
+        )
+
+        val totalDiff = TimeCalculator.calculateTotalDifference(
+            workDays = listOf(todayRunning),
+            now = now,
+            today = today
+        )
+
+        assertEquals(Duration.ofHours(-4), totalDiff)
+    }
+
+    @Test
     fun `formatDuration formats positive negative and zero correctly`() {
         assertEquals("8h 30m", TimeCalculator.formatDuration(Duration.ofMinutes(510)))
         assertEquals("+0h 30m", TimeCalculator.formatDuration(Duration.ofMinutes(30), includeSign = true))
