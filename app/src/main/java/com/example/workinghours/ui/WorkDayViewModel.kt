@@ -7,12 +7,15 @@ import com.example.workinghours.data.repository.WorkDayRepository
 import com.example.workinghours.domain.TimeCalculator
 import com.example.workinghours.domain.model.WorkDay
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 
@@ -27,10 +30,21 @@ class WorkDayViewModel(
         }
     }
 
+    // Pre-calculated sum of all completed past days (computed ONCE when database rows change)
+    private val pastCompletedDiffFlow: Flow<Duration> = repository.getAllWorkDaysFlow().map { allDays ->
+        val todayDate = LocalDate.now()
+        allDays
+            .filter { it.date != todayDate && it.endTime != null }
+            .fold(Duration.ZERO) { acc, day ->
+                acc.plus(TimeCalculator.calculateDayDifference(day))
+            }
+    }
+
     val homeUiState: StateFlow<HomeUiState> = combine(
         repository.getAllWorkDaysFlow(),
+        pastCompletedDiffFlow,
         tickerFlow
-    ) { allDays, now ->
+    ) { allDays, pastCompletedDiff, now ->
         val todayDate = LocalDate.now()
         val todayWorkDay = allDays.find { it.date == todayDate }
         val isRunning = todayWorkDay != null && todayWorkDay.endTime == null
@@ -41,20 +55,17 @@ class WorkDayViewModel(
         val workedDuration = if (todayWorkDay != null) {
             TimeCalculator.calculateWorkedDuration(todayWorkDay, now)
         } else {
-            java.time.Duration.ZERO
+            Duration.ZERO
         }
 
         val dayDifference = if (todayWorkDay != null) {
             TimeCalculator.calculateDayDifference(todayWorkDay, now)
         } else {
-            java.time.Duration.ZERO
+            Duration.ZERO
         }
 
-        val totalDifference = TimeCalculator.calculateTotalDifference(
-            workDays = allDays,
-            now = now,
-            today = todayDate
-        )
+        // Fast O(1) addition every second: cached past sum + today's live difference
+        val totalDifference = pastCompletedDiff.plus(dayDifference)
 
         HomeUiState(
             todayWorkDay = todayWorkDay,
