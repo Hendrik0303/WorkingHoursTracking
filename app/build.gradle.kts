@@ -5,13 +5,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.keysightworkinghours"
+    namespace = "com.example.workinghours"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.keysightworkinghours"
+        applicationId = "com.example.workinghours"
         minSdk = 37
         targetSdk = 37
         versionCode = 1

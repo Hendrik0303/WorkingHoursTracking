@@ -22,6 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "KeysightWorkingHours"
+rootProject.name = "WorkingHours"
 include(":app")
- 
